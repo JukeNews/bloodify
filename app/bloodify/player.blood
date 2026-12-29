@@ -14,6 +14,8 @@ pub enum ToPlayer {
     Warm(str)
     Opened { uri: str, song: librespot.Song }
     NotOpened { uri: str, why: str, passing: bool, refused: Refused = .No }
+    /// Only Pi's engine asks for it (`away.blood`).
+    Away { gain: f64, hz: f64, slowly: bool }
     Quit
 }
 
@@ -128,6 +130,9 @@ pub linear struct Deck {
     priv calm_at: u64
     priv piece: Vec<u8>
     priv block: Vec<f32>
+    /// The same as it sounds from away, while it does; else empty.
+    priv away: Away
+    priv from_away: Vec<f32>
     priv sent: u64
     /// Frames written since the last flush, and where in them the song that is heard began.
     priv written: u64
@@ -157,7 +162,7 @@ pub fn Deck.new(silent: bool) -> Deck {
     let eq = sound.Eq.new()
     eq.settle()
     Deck {
-        speaker: .None, silent, pulled: [], eq, volume: 0.35, gain: 1.0, reel: .None, want: .None, next: .None, primed: .None, parked: [], asked: [], chosen_at: 0, calm_at: 0, piece: Vec.filled(16_384, 0), block: [], sent: 0,
+        speaker: .None, silent, pulled: [], eq, volume: 0.35, gain: 1.0, reel: .None, want: .None, next: .None, primed: .None, parked: [], asked: [], chosen_at: 0, calm_at: 0, piece: Vec.filled(16_384, 0), block: [], away: Away.new(), from_away: [], sent: 0,
         written: 0, began: 0, base: 0, heard_ticket: 0, follows: .None, playing: false, started: false, since: 0, thin: false, turn: 1, nth: 0, done: false, tend_at: 0, tend_next_at: 0, took_ms: 0, opening: 0, speaker_ms: 0,
     }
 }
@@ -257,6 +262,7 @@ pub fn Deck.take(mut d: Deck, move m: ToPlayer, ring: std.sync.Mutex<Ring>, erra
             }
         }
         .Warm(uri) => if d.want is .None { d.ask(uri, errands) }
+        .Away { gain, hz, slowly } => d.away.go(gain, hz, slowly)
         .Order { o, nth } => {
             d.nth = nth
             d.obey(o, ring, errands, told)
@@ -546,7 +552,7 @@ pub fn Deck.fill(mut d: Deck, ring: std.sync.Mutex<Ring>, errands: std.sync.Chan
     // Enough for the speaker's room, and an end to it should a song be made of nothing.
     for _ in 0u64..64 {
         if d.sent < d.block.len() {
-            let took: u64 = if d.speaker is .Some(s) { s.write(d.block[d.sent..d.block.len()]) } else { return }
+            let took: u64 = if d.speaker is .Some(s) { if d.from_away.is_empty() { s.write(d.block[d.sent..d.block.len()]) } else { s.write(d.from_away[d.sent..d.block.len()]) } } else { return }
             if took > 0 { ring.with { mut r => r.add(d.block[d.sent..d.sent + took * 2]) } }
             d.sent += took * 2
             d.written += took
@@ -563,6 +569,11 @@ pub fn Deck.fill(mut d: Deck, ring: std.sync.Mutex<Ring>, errands: std.sync.Chan
                     d.put_reel(move r)
                     if d.gain != 1.0 { for x in mut d.block { x *= d.gain } }
                     d.eq.process(mut d.block.items.slice_mut(0, d.block.len()))
+                    d.from_away.clear()
+                    if !d.away.is_here() {
+                        d.from_away.append_cloned(d.block)
+                        d.away.process(mut d.from_away.items.slice_mut(0, d.from_away.len()))
+                    }
                 }
                 .Ok(.Waiting) => {
                     d.put_reel(move r)

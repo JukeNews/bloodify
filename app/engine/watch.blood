@@ -17,6 +17,22 @@ fn pressed(b: [u8]) -> Option<i32> {
     .None
 }
 
+/// So long what was said of `away` counts: whoever says it says it again.
+priv const AWAY_NS: u64 = 5_000_000_000
+/// The fade, and what the speaker still has of before it.
+priv const FADE_NS: u64 = 750_000_000
+
+fn here() -> (f64, f64) { (1.0, bloodify.OPEN_HZ) }
+
+/// `away 350 400`: 350 thousandths as loud, and nothing above 400 Hz.
+fn away_said(b: [u8]) -> Option<(f64, f64)> {
+    let words = std.text.from_utf8_lossy(b).split(" ")
+    if words.len() != 3 || words[0] != "away" { return .None }
+    let gain = std.num.parse_u64(words[1]) ?? return .None
+    let hz = std.num.parse_u64(words[2]) ?? return .None
+    .Some((std.num.min(gain, 1000).to_f64() / 1000.0, std.num.clamp(hz, 40, 20_000).to_f64()))
+}
+
 struct Watch {
     ear: visuals.Ear
     turn: u64 = 0
