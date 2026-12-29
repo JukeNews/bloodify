@@ -385,10 +385,13 @@ fn spclient(w: &World, c: &mut TcpStream, method: &str, path: &str, query: &str,
         if m.entity_request.len() < 20 { w.say(format!("{line} canonical={} {m}", m.write_to_bytes().unwrap() == body)); } else { w.say(format!("{line} canonical={} {} records", m.write_to_bytes().unwrap() == body, m.entity_request.len())); assert!(m.entity_request.len() <= 200); }
         let mut out = BatchedExtensionResponse::new(); let mut arr = EntityExtensionDataArray::new();
         arr.extension_kind = EnumOrUnknown::from_i32(10);
+        // FAKE_BUSY: so many times each batch gets "502" for all that is in it, though it is there.
+        let busy = flag("FAKE_BUSY") > 0 && m.entity_request.len() > 1 && flag("FAKE_BUSY") > w.nth(&format!("records {} {}", m.entity_request[0].entity_uri, m.entity_request.len()));
         for e in &m.entity_request {
             let id = SpotifyId::from_base62(e.entity_uri.rsplit(':').next().unwrap()).unwrap().to_raw();
             let mut d = p::entity_extension_data::EntityExtensionData::new(); d.entity_uri = e.entity_uri.clone();
             let kind = e.query[0].extension_kind.value();
+            if busy { d.header.mut_or_insert_default().status_code = 502; arr.extension_data.push(d); continue }
             if let Some(b) = crate::library::record(kind, &id) { d.header.mut_or_insert_default().status_code = 200; d.extension_data.mut_or_insert_default().value = b; arr.extension_data.push(d); continue }
             if kind == 10 && id[..12] == [0x33; 12] && flag("FAKE_MANY") > 0 {
                 // Each with a cover, an artist and a file of its own, as in a real list.

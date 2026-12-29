@@ -45,7 +45,7 @@ part tests tests
 part pictures pictures
 part limits app "FAKE_MANY=1 FAKE_PIECES=60 FAKE_NET=40" limits
 part connection connection & c=$!
-part first app "FAKE_MANY=1 FAKE_PIECES=30 FAKE_NET=40" first
+part first app "FAKE_MANY=1 FAKE_BUSY=2 FAKE_PIECES=30 FAKE_NET=40" first
 part search app "FAKE_PIECES=30 FAKE_NET=40" asking
 part hands app "FAKE_PIECES=30 FAKE_NET=40" go
 wait $c; grep -q "^BAD" "$O/connection.txt" && bad=1

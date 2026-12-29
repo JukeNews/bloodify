@@ -478,6 +478,9 @@ fn strange_song(uri: str) -> Song {
     Song { uri: uri.clone(), name: "Not on Spotify any more", blocked: "Not on Spotify any more" }
 }
 
+/// One that Spotify had no time to tell of.
+fn unsure_song(uri: str) -> Song { Song { uri: uri.clone(), name: "Couldn't load this song", blocked: "Spotify didn't answer" } }
+
 /// A mark for every row: Spotify's, or the song and which of its copies it is.
 fn marks_of(rows: Vec<There>) -> Vec<str> {
     let seen: Map<str, u64> = Map.new()
@@ -509,7 +512,8 @@ priv fn Desk.learn(mut d: Desk, mut s: librespot.Session, uris: Vec<str>) needs 
     }
     if new.is_empty() { return }
     let found = s.tracks(new)?
-    for i in 0..found.len() { d.songs.put(texts[i], if found[i] is .Some(t) { Song { uri: texts[i].clone(), ..song_of(t) } } else { strange_song(texts[i]) }) }
+    // Those that Spotify had no time for are not kept: the next look asks for them again.
+    for i in 0..found.len() { if (found[i] is .None) && s.is_unsure(new[i]) { d.songs.drop(texts[i]) } else { d.songs.put(texts[i], if found[i] is .Some(t) { Song { uri: texts[i].clone(), ..song_of(t) } } else { strange_song(texts[i]) }) } }
 }
 
 /// Rows `from..to` in the window's form, with the songs they name.
@@ -521,7 +525,7 @@ priv fn Desk.pack(d: Desk, rows: Vec<There>, marks: Vec<str>, from: u64, to: u64
         let u = rows[i].uri
         let n = at.get_cloned(u) ?? {
             let k = songs.len().to_u32()
-            songs.push(d.songs.get(u) ?? strange_song(u))
+            songs.push(d.songs.get(u) ?? unsure_song(u))
             at.insert(u.clone(), k)
             k
         }
