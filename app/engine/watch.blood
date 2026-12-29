@@ -11,6 +11,12 @@ priv const EVERY_NS: u64 = 45_000_000
 
 fn is_watch(b: [u8]) -> bool { b == std.bytes.of_str(WATCH).view_of() }
 
+/// A press comes on a line of its own, as `press` and what: `p1` is the answer, `p0` when there is no song.
+fn pressed(b: [u8]) -> Option<i32> {
+    for (what, k) in [("press toggle", 1i32), ("press next", 2i32), ("press previous", 3i32)] { if b == std.bytes.of_str(what).view_of() { return .Some(k) } }
+    .None
+}
+
 struct Watch {
     ear: visuals.Ear
     turn: u64 = 0

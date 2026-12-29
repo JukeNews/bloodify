@@ -167,6 +167,8 @@ struct Engine {
     owns: Vec<bloodify.Own> = []
     /// The songs whose words pages have asked for since the last turn.
     words: Vec<str> = []
+    /// What another plugin pressed since the last turn, by the media keys' numbers.
+    pressed: Vec<i32> = []
     looked: u64 = 0
 }
 
@@ -198,7 +200,11 @@ fn Engine.serve(
                 4 => {
                     let b: Vec<u8> = Vec.filled(size, 0)
                     EngineMac.take(mut b)
-                    if is_watch(b) { for p in mut e.pages { if p.line == line && !p.known && p.watch.is_empty() { p.watch.push(Watch.new()) } } } else if bloodify.wire.read_page(b) is .Some(m) { e.hear(line, move m, wanted) } else { note("page $line said something that can't be read: $size bytes") }
+                    if is_watch(b) { for p in mut e.pages { if p.line == line && !p.known && p.watch.is_empty() { p.watch.push(Watch.new()) } } } else if pressed(b) is .Some(k) {
+                        let there = song_of(e.s).0 != "s"
+                        if there { e.pressed.push(k) }
+                        EngineMac.send(line, std.bytes.of_str(if there { "p1" } else { "p0" }))
+                    } else if bloodify.wire.read_page(b) is .Some(m) { e.hear(line, move m, wanted) } else { note("page $line said something that can't be read: $size bytes") }
                 }
                 _ => break
             }
@@ -243,6 +249,7 @@ fn Engine.serve(
             let m = bloodify.wire.packed_engine(.Picture { url: x.url, bytes: x.bytes })
             for line in who { EngineMac.send(line, m) }
         }
+        for k in std.mem.replace(mut e.pressed, []) { e.does(bloodify.said(k, 0.0, e.s), mut cmds) }
         e.media(chores, painted, t, mut cmds)
         while cmds.pop() is .Some(_) {}
 
