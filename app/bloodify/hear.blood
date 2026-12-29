@@ -69,7 +69,7 @@ priv fn State.learn(mut s: State, move n: News, mut cmds: ui.Cmds<Msg>) {
                     x.pinned = o.pinned
                     x.played_ms = o.played_ms
                 } } }
-                for o in s.lib.side { if !o.ordered() { side.push(o.clone()) } }
+                for o in s.lib.side { if !o.ordered() { if o.uri == LIKED { side.insert(0, o.clone()) ?? {} } else { side.push(o.clone()) } } }
             }
             s.side_here(side)
         }
