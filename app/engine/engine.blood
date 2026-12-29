@@ -44,6 +44,8 @@ struct Page {
     /// Those of them it was told whole.
     has: Set<str> = Set.new()
     pictures: Set<str> = Set.new()
+    /// One, when it only watches what plays (`watch.blood`).
+    watch: Vec<Watch> = []
 }
 
 fn fetch_on(dir: str, made_up: str, inbox: std.sync.Channel<str>, out: std.sync.Channel<Fetched>) needs { librespot.Web, librespot.Journal, std.sys.Fs, EngineBell } {
@@ -196,7 +198,7 @@ fn Engine.serve(
                 4 => {
                     let b: Vec<u8> = Vec.filled(size, 0)
                     EngineMac.take(mut b)
-                    if bloodify.wire.read_page(b) is .Some(m) { e.hear(line, move m, wanted) } else { note("page $line said something that can't be read: $size bytes") }
+                    if is_watch(b) { for p in mut e.pages { if p.line == line && !p.known && p.watch.is_empty() { p.watch.push(Watch.new()) } } } else if bloodify.wire.read_page(b) is .Some(m) { e.hear(line, move m, wanted) } else { note("page $line said something that can't be read: $size bytes") }
                 }
                 _ => break
             }
@@ -229,7 +231,15 @@ fn Engine.serve(
         let _ = fetched.drain(mut got)
         for x in move got {
             let who: Vec<u64> = []
-            for p in mut e.pages { if p.pictures.remove(x.url) { who.push(p.line) } }
+            for p in mut e.pages {
+                if !p.pictures.remove(x.url) { continue }
+                if p.watch.is_empty() { who.push(p.line) } else if p.watch[0].cover == x.url {
+                    let b: Vec<u8> = Vec.with_capacity(x.bytes.len() + 1)
+                    b.push_str("c")
+                    b.append_cloned(x.bytes)
+                    EngineMac.send(p.line, b)
+                }
+            }
             let m = bloodify.wire.packed_engine(.Picture { url: x.url, bytes: x.bytes })
             for line in who { EngineMac.send(line, m) }
         }
@@ -251,6 +261,7 @@ fn Engine.serve(
         e.s.place_told(n, e.hands.nth, t)
         if settled { e.tell_place(n, t) }
         e.tell_sound(n, t, ring)
+        e.tell_watchers(n, t, ring, wanted)
         if e.s.stirs != e.stirs {
             e.stirs = e.s.stirs
             e.stirred_at = t
@@ -261,7 +272,7 @@ fn Engine.serve(
         // How long to wait: not at all while somebody waits for the place after an order; never without a reason.
         let pages = e.pages.any { p => p.known && !p.minder }
         if pages || e.s.play.on { idle_since = t }
-        if !e.pages.is_empty() { alone_since = t }
+        if e.pages.any({ p => p.watch.is_empty() }) { alone_since = t }
         if t - idle_since > e.mode.idle_ms * 1_000_000 || t - alone_since > e.mode.alone_ms * 1_000_000 {
             note(if t - alone_since > e.mode.alone_ms * 1_000_000 { "ends: Pi has let go of it" } else { "ends: nothing to do" })
             return
@@ -275,9 +286,9 @@ fn Engine.serve(
         if took > 100 { note("a turn took $took ms") }
         let owed = e.pages.any { p => p.owed && p.shows }
         // The first sound comes a moment after the player says that it has begun.
-        let starts = e.s.play.on && !n.playing && e.pages.any { p => p.shows }
-        wait = if !settled && owed { 10 } else if starts || n.playing && e.pages.any({ p => p.listens }) { 30 } else if e.s.play.on { 5000 } else if t - e.stirred_at < 35_000_000_000 { 2100 } else { std.num.min(e.mode.idle_ms, 60_000) + 10 }
-        if e.pages.is_empty() { wait = std.num.min(wait, e.mode.alone_ms + 10) }
+        let starts = e.s.play.on && !n.playing && e.pages.any { p => p.shows || !p.watch.is_empty() }
+        wait = if !settled && owed { 10 } else if starts || n.playing && e.pages.any({ p => p.listens }) { 30 } else if n.playing && e.pages.any({ p => !p.watch.is_empty() }) { 50 } else if e.s.play.on { 5000 } else if t - e.stirred_at < 35_000_000_000 { 2100 } else { std.num.min(e.mode.idle_ms, 60_000) + 10 }
+        if !e.pages.any({ p => p.watch.is_empty() }) { wait = std.num.min(wait, e.mode.alone_ms + 10) }
     }
 }
 
