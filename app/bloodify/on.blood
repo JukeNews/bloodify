@@ -1072,7 +1072,7 @@ priv fn State.right_click(mut s: State, move on: Spot, x: f32, y: f32) {
     } else if !d.list.is_empty() {
         items.push(Choice { label: "Play", symbol: "play.fill", act: .Play })
         items.push(Choice { label: "Shuffle", symbol: "shuffle", act: .PlayMixed })
-        items.push(Choice { label: "Add to the queue", symbol: "text.append", act: .InLine })
+        items.push(Choice { label: "Add to the queue", symbol: "text.append", act: .InLine, keys: "Q" })
         let mine = false
         let have = false
         for q in s.lib.side { if q.uri == d.list {
@@ -1088,31 +1088,31 @@ priv fn State.right_click(mut s: State, move on: Spot, x: f32, y: f32) {
             } else {
                 items.push(Choice { label: if have { "Remove from your library" } else { "Add to your library" }, symbol: if have { "minus.circle" } else { "plus.circle" }, act: .Follow, line: true })
             }
-            if !mine { items.push(Choice { label: "Start a radio", symbol: "dot.radiowaves.left.and.right", act: .Radio }) }
-            if d.list.starts_with("spotify:") { items.push(Choice { label: "Copy the link", symbol: "link", act: .CopyLink }) }
+            if !mine { items.push(Choice { label: "Start a radio", symbol: "dot.radiowaves.left.and.right", act: .Radio, keys: "R" }) }
+            if d.list.starts_with("spotify:") { items.push(Choice { label: "Copy the link", symbol: "link", act: .CopyLink, keys: "S" }) }
             if mine { items.push(Choice { label: "Delete", symbol: "trash", act: .DeleteList, line: true, grave: true }) }
         }
     } else if !d.songs.is_empty() {
         let one = s.lib.songs.get(d.songs[0])
         let local = one.is_local()
         let liked = s.lib.liked.contains(d.songs[0])
-        if !local { items.push(Choice { label: "Add to playlist", symbol: "plus", act: .AddTo, more: true }) }
+        if !local { items.push(Choice { label: "Add to playlist", symbol: "plus", act: .AddTo, more: true, keys: "P" }) }
         if on is .Row(_) && s.open_list() is .Some(l) && l.can_edit && l.uri != LIKED { items.push(Choice { label: "Remove from this playlist", symbol: "minus.circle", act: .Remove, keys: "⌫" }) }
-        if !local { items.push(Choice { label: if liked { "Remove from Liked Songs" } else { "Save to Liked Songs" }, symbol: if liked { "heart.slash" } else { "heart" }, act: .Like }) }
+        if !local { items.push(Choice { label: if liked { "Remove from Liked Songs" } else { "Save to Liked Songs" }, symbol: if liked { "heart.slash" } else { "heart" }, act: .Like, keys: "L" }) }
         if !(on is .Now) {
             items.push(Choice { label: "Play next", symbol: "text.line.first.and.arrowtriangle.forward", act: .PlayNext })
-            items.push(Choice { label: "Add to queue", symbol: "text.append", act: .InLine })
+            items.push(Choice { label: "Add to queue", symbol: "text.append", act: .InLine, keys: "Q" })
         }
         if on is .Line(_) { items.push(Choice { label: "Remove from queue", symbol: "xmark", act: .Unline }) }
         if d.songs.len() == 1 && !local {
             let names = one.by.split(", ")
             let several = one.by_uris.len() > 1 && names.len() == one.by_uris.len()
-            items.push(Choice { label: "Go to song radio", symbol: "dot.radiowaves.left.and.right", act: .Radio, line: true })
-            items.push(Choice { label: "Go to artist", symbol: "person", act: .Artist, more: several })
+            items.push(Choice { label: "Go to song radio", symbol: "dot.radiowaves.left.and.right", act: .Radio, line: true, keys: "R" })
+            items.push(Choice { label: "Go to artist", symbol: "person", act: .Artist, more: several, keys: "⌥A" })
             if several { for i in 0..names.len() { subs.push(Choice { label: names[i].clone(), symbol: "person", act: .ArtistNo(i) }) } }
             items.push(Choice { label: "Go to album", symbol: "square.stack", act: .Album })
             items.push(Choice { label: "View credits", symbol: "info.circle", act: .Credits })
-            items.push(Choice { label: "Copy link", symbol: "link", act: .CopyLink, line: true })
+            items.push(Choice { label: "Copy link", symbol: "link", act: .CopyLink, line: true, keys: "S" })
         }
         if d.songs.len() == 1 && local { items.push(Choice { label: "Show in the Finder", symbol: "folder", act: .Reveal, line: true }) }
     }

@@ -196,6 +196,7 @@ pub enum Msg {
 @derive(Copy, Eq)
 pub enum Act { Play, PlayNext, InLine, Like, AddTo, Pin, OpenFolder, ArtistNo(u64), Remove, Album, Artist, Radio, CopyLink, Rename, DeleteList, Follow, PlayMixed, Unline, Reveal, Credits }
 
+/// `keys` is what the line shows and, while the menu is open, what does it: a capital letter, that with ⌥, or ⌫.
 pub struct Choice { pub label: str, pub symbol: str = "", pub act: Act, pub keys: str = "", pub line: bool = false, pub grave: bool = false, pub more: bool = false }
 
 pub struct Menu {
