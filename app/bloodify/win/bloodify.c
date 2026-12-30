@@ -237,19 +237,29 @@ static void taskbar_show_playing(int32_t state) {
     ReleaseSRWLockExclusive(&g_thumb_lock);
 }
 
-// Shows the song's progress on the taskbar icon (green while playing, yellow while paused, cleared when stopped).
-static void taskbar_show_progress(double length, double at, int32_t state) {
+// The song's progress on the taskbar's button: green, yellow while it is paused. It is drawn anew only as often as it can be seen
+// to move, some 50 times in a song.
+#define PROGRESS_TIMER 0xB100F
+static double g_long, g_at;
+static ULONGLONG g_at_ms;
+static int32_t g_goes;
+static void taskbar_progress(void) {
+    double at = g_at + (g_goes == 1 ? (double)(GetTickCount64() - g_at_ms) / 1000.0 : 0);
     AcquireSRWLockExclusive(&g_thumb_lock);
     if (g_taskbar && g_thumb_window) {
-        if (state == 0 || length <= 0.0 || isnan(length) || isnan(at)) {
-            g_taskbar->lpVtbl->SetProgressState(g_taskbar, g_thumb_window, TBPF_NOPROGRESS);
-        } else {
-            double clamped = at < 0.0 ? 0.0 : (at > length ? length : at);
-            g_taskbar->lpVtbl->SetProgressState(g_taskbar, g_thumb_window, state == 1 ? TBPF_NORMAL : TBPF_PAUSED);
-            g_taskbar->lpVtbl->SetProgressValue(g_taskbar, g_thumb_window, (ULONGLONG)(clamped * 1000.0), (ULONGLONG)(length * 1000.0));
-        }
+        g_taskbar->lpVtbl->SetProgressState(g_taskbar, g_thumb_window, !g_goes ? TBPF_NOPROGRESS : g_goes == 1 ? TBPF_NORMAL : TBPF_PAUSED);
+        if (g_goes) g_taskbar->lpVtbl->SetProgressValue(g_taskbar, g_thumb_window, (ULONGLONG)(fmin(fmax(at, 0), g_long) * 1000.0), (ULONGLONG)(g_long * 1000.0));
     }
     ReleaseSRWLockExclusive(&g_thumb_lock);
+}
+static void taskbar_show_progress(double length, double at, int32_t state) {
+    g_long = length;
+    g_at = at;
+    g_at_ms = GetTickCount64();
+    g_goes = length > 0 ? state : 0;
+    if (!g_window) return;
+    if (g_goes == 1) SetTimer(g_window, PROGRESS_TIMER, (UINT)(fmin(fmax(length / 50, 1), 30) * 1000), NULL); else KillTimer(g_window, PROGRESS_TIMER);
+    taskbar_progress();
 }
 
 // A notification arrives again when Explorer starts afresh or the taskbar's ink changes.
@@ -615,13 +625,9 @@ static DWORD g_copies;
 static LRESULT CALLBACK beside(HWND w, UINT m, WPARAM a, LPARAM b, UINT_PTR id, DWORD_PTR data) {
     (void)id; (void)data;
     if (m == WM_MOUSEWHEEL) {
-        // Everything rolls 70 % further than the toolkit would. What is lost to rounding comes with the next step.
-        static int rest = 0;
-        int by = GET_WHEEL_DELTA_WPARAM(a) * 17 + rest, step = by / 10;
-        rest = by % 10;
-        if (step > 32767) step = 32767;
-        if (step < -32768) step = -32768;
-        return DefSubclassProc(w, m, MAKEWPARAM(GET_KEYSTATE_WPARAM(a), (WORD)(SHORT)step), b);
+        // A wheel with notches rolls 70 % further than the toolkit would. A touchpad comes in small steps and stays as it is.
+        int by = GET_WHEEL_DELTA_WPARAM(a);
+        if (by % WHEEL_DELTA == 0 && abs(by) < 10000) return DefSubclassProc(w, m, MAKEWPARAM(GET_KEYSTATE_WPARAM(a), (WORD)(SHORT)(by * 17 / 10)), b);
     }
     if (m == WM_RBUTTONDOWN || m == WM_RBUTTONUP) {
         // The toolkit leaves the right button alone. Here it goes the way of the left one: 4 is down, 5 is up, the place in
@@ -637,12 +643,14 @@ static LRESULT CALLBACK beside(HWND w, UINT m, WPARAM a, LPARAM b, UINT_PTR id, 
         UINT id = (UINT)LOWORD(a);
         if (id == THUMB_TOGGLE || id == THUMB_NEXT || id == THUMB_PREV) { say((int32_t)id, 0); return 0; }
     }
+    if (m == WM_TIMER && a == PROGRESS_TIMER) { taskbar_progress(); return 0; }
     if (m == WM_TIMER && a == ART_TIMER) { retry_now(); return 0; }
     if (m == WM_ACTIVATE && LOWORD(a) != WA_INACTIVE && g_copies) say(41, 0);
     if (m && m == g_taskbar_created) setup_taskbar(w, true);
     if (m == WM_SETTINGCHANGE && !a && b && wcscmp((const wchar_t *)b, L"ImmersiveColorSet") == 0) setup_taskbar(w, false);
     if (m == WM_NCDESTROY) {
         KillTimer(w, ART_TIMER);
+        KillTimer(w, PROGRESS_TIMER);
         AcquireSRWLockExclusive(&g_thumb_lock);
         g_thumb_window = NULL;
         ReleaseSRWLockExclusive(&g_thumb_lock);
