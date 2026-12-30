@@ -42,6 +42,7 @@ pub shareable extern service Hand {
 
 const CTRL: u64 = 1 << 18
 const CMD: u64 = 1 << 20
+const OPT: u64 = 1 << 19
 const SHIFT: u64 = 1 << 17
 
 /// What a test remembers from one round to the next.
@@ -1300,7 +1301,29 @@ priv fn Run.asking(mut r: Run, ms: u64, s: bloodify.State) -> bool needs { Hand,
             // The cross in the field.
             click((s.side_w() + s.main_w() * 0.5 + std.f32.min(s.main_w() - 208.0, 540.0) * 0.5 - 20.0).to_f64(), 28.0)
         }
-        11 => r.says("the cross gives the page back", s.place.key() == big && s.query.is_empty(), "${s.place.key()} ${s.query}")
+        11 => {
+            r.says("the cross gives the page back", s.place.key() == big && s.query.is_empty(), "${s.place.key()} ${s.query}")
+            Hand.key("\u{1b}", 53, 0)
+            for _ in 0u64..3 { Hand.key("\u{f701}", 125, 0) }
+            Hand.key("j", 38, OPT)
+        }
+        12 => {
+            r.says("⌥J opens the menu of the song that the arrows chose", s.menu is .Some(m) && m.items.any({ c => c.label == "Add to queue" }) && s.sel.len() == 1, menu_of(s))
+            Hand.save("/tmp/bloodify-tests/menu.png")
+            // Held: it comes again and again.
+            r.at = s.queue.mine.len()
+            for _ in 0u64..4 { Hand.key("q", 12, 0) }
+        }
+        13 => {
+            r.says("Q there puts it in the queue, once, and the panel stays", s.menu is .None && s.queue.mine.len() == r.at + 1 && !(s.right is .Queue), "${s.queue.mine.len()} ${s.right is .Queue}")
+            Hand.key("q", 12, 0)
+        }
+        14 => {
+            r.says("and a moment later Q is the window's again", s.right is .Queue, "")
+            Hand.key("j", 38, OPT)
+        }
+        15 => Hand.key("a", 0, OPT)
+        16 => r.says("⌥A does its line too", s.menu is .None, menu_of(s))
         _ => return false
     }
     true

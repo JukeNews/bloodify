@@ -46,6 +46,23 @@ test "with the mouse: choose, like, the menu, play, scroll, drag songs and playl
     assert r.s.menu is .Some(m) && m.items.any({ c => c.label == "Go to song radio" })
     r.turn(look, .Key { key: .Escape })
     assert r.s.menu is .None
+    // Without room beside the page the panels take its place, and give it back; a wide window has both.
+    for (w, r2) in [(960.0f32, Right.Queue), (960.0, Right.Now), (960.0, Right.Lyrics), (700.0, Right.Now)] {
+        r.s.w = w
+        on(mut r.s, .Show(r2), mut ui.Cmds.new<Msg>())
+        assert r.s.right_shows() == r2 && r.s.main_w() == 0.0
+        on(mut r.s, if w == 700.0 { .Close } else { .Show(r2) }, mut ui.Cmds.new<Msg>())
+        assert r.s.right_shows() is .None
+        r.s.w = 1400.0
+        on(mut r.s, .Show(r2), mut ui.Cmds.new<Msg>())
+        if !(r.s.right_shows() == r2) { on(mut r.s, .Show(r2), mut ui.Cmds.new<Msg>()) }
+        assert r.s.right_shows() == r2 && r.s.main_w() > 480.0
+        r.s.w = 960.0
+        assert r2 != .Now || r.s.right_shows() is .None
+        r.s.right = .None
+        r.s.panel = false
+    }
+    r.s.w = 1280.0
     // One click chooses, two play; the wheel moves what is under the pointer, and the row it leaves is lit no more.
     r.goes(look, 600.0, y_of(r.s, 1), 600.0, y_of(r.s, 2))
     assert r.s.sel.contains("m0-2") && r.s.sel.len() == 1 && r.s.orders.is_empty() && r.s.lit == .Some(2)

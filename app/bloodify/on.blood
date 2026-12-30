@@ -82,6 +82,17 @@ priv fn State.happen(mut s: State, move m: Msg, mut cmds: ui.Cmds<Msg>) {
         .LetGo { x, y } => s.let_go(x, y, mut cmds)
         .DragOff => s.drag = .None
         .RightClick { on, x, y } => s.right_click(on, x, y)
+        .MenuOpen => {
+            let at: Spot = if s.cursor is .Some(i) && s.row(i) is .Some(r) && s.sel.contains(r.mark) { .Row(i) } else { .Now }
+            if at is .Row(i) { s.right_click(at, s.side_w() + 60.0, s.page().top_of_row(i) - s.off() + 40.0) } else { s.right_click(at, 60.0, s.h - BAR_H) }
+        }
+        .MenuKey(a, c) => {
+            s.held = c
+            s.act(a, mut cmds)
+            s.still_held(mut cmds)
+        }
+        .StillHeld => s.still_held(mut cmds)
+        .KeyFree(n) => if n == s.held_n { s.held = 0 }
         .Open(on) => s.open(on, mut cmds)
         .PlayList { uri, mixed } => s.play_list(uri, .None, mixed, mut cmds)
         .Toggle => s.toggle(mut cmds)
@@ -215,8 +226,13 @@ priv fn State.happen(mut s: State, move m: Msg, mut cmds: ui.Cmds<Msg>) {
         .LikeNow => if s.play.song is .Some(n) { s.like([n], mut cmds) }
         .Show(r) => {
             // The queue and the lyrics stand in the song's panel's place, and give it back.
-            if r is .Now { s.panel = !(s.right is .Now) }
-            s.right = if s.right != r { r } else if s.panel && !(r is .Now) { .Now } else { .None }
+            let shown = s.right_shows()
+            let alone = s.right_alone()
+            if r is .Now && !alone && shown == s.right { s.panel = !(s.right is .Now) }
+            s.right = if shown != r { r } else if s.panel && !(r is .Now && !alone) { .Now } else { .None }
+            s.now_alone = r is .Now && shown != r
+            // Beside the page it stays there when the window gets narrow.
+            if !s.right_alone() { s.now_alone = false }
             s.right_scroll = 0.0
             s.words_off = .None
             s.want_words()
@@ -362,6 +378,7 @@ priv fn State.happen(mut s: State, move m: Msg, mut cmds: ui.Cmds<Msg>) {
             else if s.side_find { s.happen(.SideFind(false), mut cmds) }
             else if s.eq_open { s.eq_open = false }
             else if s.stage { if s.stage_settings { s.stage_settings = false } else { s.stage = false } }
+            else if s.right_alone() { s.leave_right() }
             else if s.asking || (s.place is .Search) { s.leave_search() }
             else if s.filtering {
                 s.filtering = false
@@ -468,9 +485,15 @@ priv fn State.happen(mut s: State, move m: Msg, mut cmds: ui.Cmds<Msg>) {
 
 // Places
 
+/// Gives the page its place back; the song's panel is there again when the window is wide enough.
+priv fn State.leave_right(mut s: State) {
+    s.right = if s.panel { .Now } else { .None }
+    s.now_alone = false
+}
+
 pub fn State.go(mut s: State, move p: Place) {
     // In a narrow window they stand where the page is wanted.
-    if s.right_alone() { s.right = .None }
+    if s.right_alone() { s.leave_right() }
     s.dialog = .None
     if p == s.place && !s.stage { return }
     s.stage = false
@@ -604,7 +627,7 @@ priv fn State.pick_out(mut s: State) {
 priv fn State.ask(mut s: State, mut cmds: ui.Cmds<Msg>) {
     s.close_all()
     s.stage = false
-    if s.right_alone() { s.right = .None }
+    if s.right_alone() { s.leave_right() }
     s.asking = !(s.place is .Search)
     s.asked = .None
     cmds.focus(ui.key("window").child("all").child("up").child("main").child("top").child("ask").child("field").child("q"))
@@ -1053,6 +1076,12 @@ priv fn State.step(mut s: State, down: bool, more: bool) {
 }
 
 // Menus
+
+/// A held key comes again and again; the first time takes longest.
+priv fn State.still_held(mut s: State, mut cmds: ui.Cmds<Msg>) {
+    s.held_n += 1
+    cmds.after(std.time.millis(700), .KeyFree(s.held_n))
+}
 
 priv fn State.right_click(mut s: State, move on: Spot, x: f32, y: f32) {
     if on is .Row(i) && s.row(i) is .Some(r) && !s.sel.contains(r.mark) {

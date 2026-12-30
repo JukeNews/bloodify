@@ -20,7 +20,10 @@ priv fn menu_keys(mut v: ui.View<Msg>, items: Vec<Choice>) {
         if c.act is .Remove {
             v.key(.Backspace, ui.Mods {}, .Act(c.act))
             v.key(.Delete, ui.Mods {}, .Act(c.act))
-        } else { v.key(ch(c.keys.byte(n - 1) + 32), ui.Mods { opt: n > 1 }, .Act(c.act)) }
+        } else {
+            let letter = c.keys.byte(n - 1) + 32
+            v.key(ch(letter), ui.Mods { opt: n > 1 }, .MenuKey(c.act, letter))
+        }
     }
 }
 

@@ -491,7 +491,9 @@ int32_t brt_roll(double x, double y, double dy, int32_t n) {
 void brt_key(const uint8_t *s, uint64_t n, int32_t code, uint64_t flags) {
     @autoreleasepool {
     NSString *t = [[NSString alloc] initWithBytes:s length:n encoding:NSUTF8StringEncoding];
-    for (int k = 0; k < 2; k++) [NSApp postEvent:[NSEvent keyEventWithType:k ? NSEventTypeKeyUp : NSEventTypeKeyDown location:NSZeroPoint modifierFlags:flags timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:g_number context:nil characters:t charactersIgnoringModifiers:t isARepeat:NO keyCode:(uint16_t)code] atStart:NO];
+    // As a keyboard has it: ⌥ and a letter write another sign.
+    NSString *w = !(flags & NSEventModifierFlagOption) ? t : code == 38 ? @"∆" : code == 0 ? @"å" : t;
+    for (int k = 0; k < 2; k++) [NSApp postEvent:[NSEvent keyEventWithType:k ? NSEventTypeKeyUp : NSEventTypeKeyDown location:NSZeroPoint modifierFlags:flags timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:g_number context:nil characters:w charactersIgnoringModifiers:t isARepeat:NO keyCode:(uint16_t)code] atStart:NO];
     }
 }
 // The red button, pressed.
