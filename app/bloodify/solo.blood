@@ -74,6 +74,17 @@ priv fn plain(s: soloist.State) -> SoloState {
     }
 }
 
+priv fn Solo.stands(p: Solo) -> News needs { SoloWorld } {
+    .Solo { state: plain(p.s.state()), hears: p.hears, account: if p.s.state() is .Ready { account } { account.clone() } else { "" } }
+}
+
+/// How Soloist is called among Spotify's devices: with this computer's name, or two at home can't be told apart.
+pub fn device_name() -> str needs { std.sys.Env } {
+    let host = std.sys.Env.hostname() ?? ""
+    let name = host.split(".")[0].replace("-", " ").trim()
+    if name.is_empty() { "Bloodify" } else { "Bloodify on $name" }
+}
+
 /// The next song goes to Soloist so long before the end: late, as it can't be taken back.
 const HAND_OVER: u64 = 12_000
 
@@ -389,7 +400,7 @@ priv fn Solo.look(mut p: Solo, news: std.sync.Channel<News>, told: std.sync.Chan
         if p.speaker is .Some(x) { x.pause() }
         let _ = told.try_send(.Unplugged)
     }
-    if new { let _ = news.try_send(.Solo { state: plain(p.s.state()), hears: p.hears }) }
+    if new { let _ = news.try_send(p.stands()) }
     new || told.len() > had
 }
 
@@ -426,7 +437,7 @@ pub fn solo_on(silent: bool, config: soloist.Config, inbox: std.sync.Channel<ToS
                     if c is .None { p.hears = .No }
                     let old = std.mem.replace(mut p.check, move c)
                     if move old is .Some(o) { sound.CaptureCheck.close(move o) }
-                    let _ = news.try_send(.Solo { state: plain(p.s.state()), hears: p.hears })
+                    let _ = news.try_send(p.stands())
                 }
                 .Off => {
                     p.obey(.Stop)

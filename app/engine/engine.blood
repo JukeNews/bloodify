@@ -505,7 +505,7 @@ fn Engine.tell_place(mut e: Engine, n: bloodify.Now, t: u64) needs { EngineMac }
 fn Engine.welcome(mut e: Engine, i: u64) needs { EngineMac } {
     let line = e.pages[i].line
     say(line, .Hello { version: bloodify.wire.VERSION, id: line, kept: bloodify.wire.kept_of(mut e.s), guest: e.s.guest, asking: e.s.who is .Asking, no_entry: e.s.no_entry.clone(), offline: e.s.offline, folders: e.s.folders.clone() })
-    match e.s.who { .In { name } => say(line, .News { news: .SignedIn { name: name.clone() }, numbers: [] }), .Out | .Waiting => say(line, .News { news: .SignedOut, numbers: [] }), _ => {} }
+    match e.s.who { .In { name } => say(line, .News { news: .SignedIn { name: name.clone(), user: e.s.user.clone() }, numbers: [] }), .Out | .Waiting => say(line, .News { news: .SignedOut, numbers: [] }), _ => {} }
     say(line, .News { news: .Side { side: e.s.lib.side.clone(), whole: true }, numbers: [] })
     say(line, .News { news: .Home { recent: e.s.recent.clone(), shelves: e.s.home.clone() }, numbers: [] })
     // The list that plays goes first: its songs have numbers then, and the queue is only those.

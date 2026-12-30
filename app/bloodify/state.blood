@@ -362,6 +362,8 @@ pub struct SoloView {
     pub found: bool = false
     /// Seconds that the person has been at the step with Spotify's app.
     pub waited: u64 = 0
+    /// Whom Soloist said it is signed in as.
+    pub account: str = ""
     /// The song that plays now is Soloist's.
     pub now: bool = false
 }
@@ -433,6 +435,10 @@ pub struct State {
     pub side_small: bool = false
     pub side_wide: f32 = 320.0
     pub right_wide: f32 = 372.0
+    /// How Soloist is called among Spotify's devices.
+    pub device: str = "Bloodify"
+    /// The user name of whoever is signed in.
+    pub user: str = ""
     /// The song's panel was asked for where it takes the page's place.
     pub now_alone: bool = false
     /// The edge under the pointer, and the one that is dragged.
@@ -602,7 +608,7 @@ pub enum Ask {
 /// What the library's thread answers.
 @derive(bind.Pack)
 pub enum News {
-    SignedIn { name: str }
+    SignedIn { name: str, user: str }
     SignedOut
     SignInFailed(str)
     Offline(bool)
@@ -630,7 +636,7 @@ pub enum News {
     Looks(Vec<LookInfo>)
     LookTrouble(str)
     KeysGiven(bool)
-    Solo { state: SoloState, hears: Hears }
+    Solo { state: SoloState, hears: Hears, account: str }
     SoloKeyBad
     /// The made-up library, whole.
     Pretend

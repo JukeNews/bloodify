@@ -211,7 +211,7 @@ priv fn Desk.serve(mut d: Desk, mut s: librespot.Session, inbox: std.sync.Channe
         me.clone()
     } }
     d.people.insert(me.clone(), name.clone())
-    let _ = news.try_send(.SignedIn { name })
+    let _ = news.try_send(.SignedIn { name, user: me })
     let _ = news.try_send(.Offline(false))
     wake()
     s.listen()

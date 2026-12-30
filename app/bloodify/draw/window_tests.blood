@@ -339,6 +339,14 @@ test "a player that answers late, and Soloist beside it: the place never jumps b
         assert ahead("ours", [waits("ours2", true), waits("more", false)]).is_empty()
         assert ahead("", line).is_empty()
     }
+    // Soloist, picked by somebody else at home: that is said once.
+    let t = pretend_state()
+    t.user = "me"
+    let cmds = ui.Cmds.new<Msg>()
+    for who in ["Me", "you", "you"] { t.solo_news(.Ready, .Yes, who, mut cmds) }
+    assert t.toasts.len() == 1 && t.toasts[0].text.contains(t.device)
+    // The slider is as loud as Spotify's: half of it is 18 dB down.
+    assert std.f32.abs(loudness(0.5) - 0.125) < 0.001 && std.f32.abs(place_of_loudness(loudness(0.3)) - 0.3) < 0.001
 }
 
 test "whatever is pressed, typed and rolled, on every page: nothing breaks" (seed: u64) {
