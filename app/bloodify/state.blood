@@ -543,6 +543,8 @@ pub struct State {
     pub wishes: Vec<Wish> = []
     /// A song that was pressed and may be played next moment.
     pub warm: str = ""
+    /// What comes after the next song, for the player to have ready.
+    pub further: Vec<str> = []
     /// How long the last song took from the click to the first sound, in ms.
     pub took_ms: u64 = 0
     /// How this start went, in ms: signed in, the last song ready, both since the start; then for the first song that was
