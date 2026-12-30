@@ -163,7 +163,7 @@ fn fluent(name: str) -> Option<str> {
         "heart.fill" => "\u{EB52}", "heart" => "\u{EB51}", "heart.slash" => "\u{EA92}",
         "shuffle" => "\u{E8B1}", "repeat" => "\u{E8EE}", "repeat.1" => "\u{E8ED}", "forward.fill" => "\u{E893}", "backward.fill" => "\u{E892}",
         "speaker.slash.fill" => "\u{E74F}", "speaker.wave.1.fill" => "\u{E993}", "speaker.wave.2.fill" => "\u{E995}",
-        "music.note" => "\u{EC4F}", "music.note.list" => "\u{E90B}", "music.note.house.fill" => "\u{E977}", "square.stack" => "\u{E93C}",
+        "music.note" => "\u{EC4F}", "music.note.list" => "\u{E90B}", "music.note.house.fill" => "\u{E977}", "square.stack" | "opticaldisc" => "\u{E93C}",
         "slider.vertical.3" | "slider.horizontal.3" => "\u{E9E9}", "waveform" | "sparkles.tv" => "\u{E9D9}", "play.square" => "\u{E90B}", "quote.bubble" => "\u{E8BD}",
         "clock.arrow.circlepath" => "\u{E81C}", "folder.fill" => "\u{E8D5}", "folder.badge.plus" => "\u{E8F4}",
         "plus.circle" | "text.badge.plus" => "\u{ECC8}", "plus.magnifyingglass" => "\u{E8A3}", "minus.magnifyingglass" => "\u{E71F}",
