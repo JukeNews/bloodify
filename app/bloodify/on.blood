@@ -858,6 +858,16 @@ priv fn State.play_list(mut s: State, uri: str, at: Option<u64>, mixed: bool, mu
         return
     }
     s.when_here = .None
+    // What plays goes on when nothing in here can.
+    if from is .Some(k) && k < songs.len() && !s.lib.songs.get(songs[k]).blocked.is_empty() {
+        let x = s.lib.songs.get(songs[k])
+        s.say("${x.name}: ${x.blocked}", .Grave, mut cmds)
+        return
+    }
+    if !songs.any({ n => s.lib.songs.get(n).blocked.is_empty() }) {
+        s.say("Nothing in $name can be played here", .Grave, mut cmds)
+        return
+    }
     s.lib.played(uri, s.today_ms)
     // Another song of what plays leaves it as it is; another list brings its own setting.
     if mixed { s.queue.shuffle = true } else if s.queue.from != uri { s.queue.shuffle = s.shuffled.contains(uri) }

@@ -211,6 +211,11 @@ test "playing: each list its shuffle, two clicks in the library, the end of a li
         assert s.queue.shuffle && !s.shuffled.contains(b)
         on(mut s, .PlayList { uri: a.clone(), mixed: false }, mut cmds)
         assert s.queue.shuffle
+        // A song that can't be played leaves alone what plays.
+        let (now, from) = (s.play.song, s.queue.from.clone())
+        s.lib.fresh(List { uri: "spotify:album:shut", name: "Shut", rows: [Row { song: s.lib.songs.put(Song { uri: "spotify:track:shut", name: "Shut", blocked: "Not available to you" }), mark: "x" }], total: 1 })
+        on(mut s, .PlayList { uri: "spotify:album:shut", mixed: false }, mut cmds)
+        assert s.play.song == now && s.queue.from == from
         // The list that plays hears of its setting at once.
         on(mut s, .ShuffleList(a.clone()), mut cmds)
         assert !s.queue.shuffle && !s.shuffled.contains(a)
