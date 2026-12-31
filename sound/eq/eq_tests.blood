@@ -108,6 +108,39 @@ test "the limiter coming in and out doesn't click" {
     assert db < -70.0
 }
 
+test "stereo EQ is independent of packet boundaries without channel leakage" {
+    let frames: u64 = 128
+    for channel in 0..2 {
+        let whole = noise(frames, 0.1)
+        for i in 0..frames { whole[i * 2 + (1 - channel)] = 0.0 }
+        let split = whole.clone()
+        let dry = whole.clone()
+        let a = Eq.new()
+        let b = Eq.new()
+        let curve = Curve { preamp: -6.0, bands: [3.0; 10] }
+        a.set_curve(curve)
+        b.set_curve(curve)
+        a.settle()
+        b.settle()
+        a.set_band(0, -3.0)
+        b.set_band(0, -3.0)
+        a.process(mut whole)
+        b.process(mut split.items.slice_mut(0, 2))
+        b.process(mut split.items.slice_mut(2, 76))
+        b.process(mut split.items.slice_mut(76, frames * 2))
+        let changed = false
+        for i in 0..frames {
+            let audible = i * 2 + channel
+            let silent = i * 2 + (1 - channel)
+            assert whole[audible].to_bits() == split[audible].to_bits()
+            assert whole[silent] == 0.0
+            assert split[silent] == 0.0
+            changed = changed || whole[audible].to_bits() != dry[audible].to_bits()
+        }
+        assert changed
+    }
+}
+
 pub fn bench_eq_second(mut b: std.perf.Bencher) -> u64 {
     let v = noise(44_100, 0.3)
     let eq = Eq.new()
