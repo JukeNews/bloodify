@@ -1,5 +1,8 @@
 
 <!-- bloodshot-trailer -->
+
+https://github.com/user-attachments/assets/bffc7779-d686-461d-8f03-b5e157342242
+
 [![bloodify Bloodshot Launch Trailer](media/trailer-preview.gif)](https://github.com/JukeNews/bloodify/raw/main/media/trailer.mp4)
 
 *Bloodshot launch trailer (1280x720, 34s, H.264 + 48 kHz stereo audio) - [Watch / Download Full MP4 with Sound](https://github.com/JukeNews/bloodify/raw/main/media/trailer.mp4)*
