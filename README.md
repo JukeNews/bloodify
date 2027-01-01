@@ -1,3 +1,10 @@
+
+<!-- bloodshot-trailer -->
+<div align="center">
+  <video src="https://github.com/JukeNews/bloodify/raw/main/media/trailer.mp4" controls muted autoplay loop playsinline width="100%"></video>
+  <p><em>Bloodshot launch trailer (1280x720, 34s, H.264 + 48 kHz stereo) â€” <a href="https://github.com/JukeNews/bloodify/raw/main/media/trailer.mp4">Direct MP4 download</a></em></p>
+</div>
+<!-- /bloodshot-trailer -->
 # Bloodify
 
 A Spotify player for the Mac. It plays your Spotify library and the songs on your Mac, and turns into a full-window visualizer.
