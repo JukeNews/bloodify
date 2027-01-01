@@ -126,6 +126,16 @@ You need Xcode and Blood 0.0.23 ([how to install Blood](https://blood-lang.org))
 
 [app/bloodify](app/bloodify/README.md) tells how the app is put together. The parts are packages of their own: [librespot](librespot/README.md) (Spotify), [vorbis](vorbis/README.md) (the decoder), [sound](sound/README.md) (speaker, equalizer, files on the Mac) and [visuals](visuals/README.md).
 
+### Rust port
+
+A standalone Rust port of the Bloodify core (local library model, playlists with undo, playback queue with shuffle/repeat, 10-band biquad EQ, and local audio decoding/playback via Symphonia + rodio) lives in [`rust/`](rust/):
+
+```bash
+cd rust
+cargo build
+cargo test
+```
+
 ## Licence and thanks
 
 MIT, see [LICENSE](LICENSE). The Spotify part is a rewrite of [librespot](https://github.com/librespot-org/librespot) and learned from [Spotifast](https://github.com/crmne/spotifast), [Psst](https://github.com/jpochyla/psst) and [SpotifyScraper](https://github.com/AliAkhtari78/SpotifyScraper). [NOTICE](NOTICE) names everything it is built from.
