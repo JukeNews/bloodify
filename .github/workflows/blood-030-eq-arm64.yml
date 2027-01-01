@@ -1,0 +1,60 @@
+name: Bloodify Blood 0.0.30 native ARM64 pure EQ source slices
+on:
+  push:
+    branches: ['experiment/blood-030-eq-native-arm64']
+    paths: ['qa/eq030-arm64/**','.github/workflows/blood-030-eq-arm64.yml']
+permissions:
+  contents: read
+concurrency:
+  group: bloodify-blood-030-eq-arm64-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-arm64:
+    if: github.repository == 'JukeNews/bloodify' && github.event_name == 'push' && github.ref == 'refs/heads/experiment/blood-030-eq-native-arm64'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            /sound/eq/eq.blood
+            /sound/eq/presets.blood
+            /sound/eq/eq_tests.blood
+            /sound/package.blood
+            /workspace.blood
+            /package.lock
+            /qa/eq030/baseline_eq_tests.fixture
+            /qa/eq030-arm64/
+          sparse-checkout-cone-mode: false
+      - name: Pinned native ARM64 compiler and exact synthetic numerical EQ fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ARCH" = ARM64
+          work="$(mktemp -d "$RUNNER_TEMP/bloodify-eq-arm030.XXXXXX")"
+          archive="$work/compiler.tar.gz"
+          if [ "$RUNNER_OS" = Linux ]; then
+            test "$(uname -m)" = aarch64
+            export BLOOD_CC="$(command -v clang-18)"
+            "$BLOOD_CC" --version
+            "$BLOOD_CC" -dumpmachine | grep -E '^aarch64'
+            command -v ld.lld-18
+            curl --fail --location --proto '=https' --tlsv1.2 --retry 2 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-arm64.tar.gz' -o "$archive"
+            printf '%s  %s\n' db755c912a1de54152ba1cb7bebcc0cf7266356416df4f29e650df3bae96a387 "$archive" | sha256sum -c -
+          else
+            test "$RUNNER_OS" = macOS
+            test "$(uname -sm)" = 'Darwin arm64'
+            export DEVELOPER_DIR="$(xcode-select -p)"
+            export BLOOD_CC="$(xcrun --find clang)"
+            export SDKROOT="$(xcrun --show-sdk-path)"
+            "$BLOOD_CC" --version | grep -E 'Apple clang version (1[789]|[2-9][0-9])\.'
+            curl --fail --location --proto '=https' --tlsv1.2 --retry 2 'https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-macos-arm64.tar.gz' -o "$archive"
+            printf '%s  %s\n' 302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed "$archive" | shasum -a 256 -c -
+          fi
+          python3 -B qa/eq030-arm64/run.py "$archive" "$work"
