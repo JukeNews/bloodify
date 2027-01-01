@@ -1,0 +1,11 @@
+[package]
+name = "bloodify-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of Bloodify core: library model, playback queue, 10-band EQ, and local audio decoding/playback"
+license = "MIT"
+
+[dependencies]
+rodio = { version = "0.20", default-features = false, features = ["symphonia-vorbis", "symphonia-wav", "symphonia-flac", "symphonia-mp3"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
